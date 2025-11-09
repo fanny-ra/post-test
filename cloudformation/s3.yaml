@@ -1,0 +1,58 @@
+Resources:
+  S3BucketStoreImages:
+    Type: 'AWS::S3::Bucket'
+    DeletionPolicy: Retain
+    Properties:
+      BucketName: lks-kabbanyumas-fanny-25
+      PublicAccessBlockConfiguration:
+       BlockPublicAcls: true
+       IgnorePublicAcls: true
+       BlockPublicPolicy: false
+       RestrictPublicBuckets: true
+
+  S3BucketDockerImages:
+    Type: 'AWS::S3::Bucket'
+    DeletionPolicy: Retain
+    Properties:
+      BucketName: lks-dockerimage-fanny-25
+      PublicAccessBlockConfiguration:
+       BlockPublicAcls: false
+       IgnorePublicAcls: false
+       BlockPublicPolicy: false
+       RestrictPublicBuckets: false
+
+  BucketPolicyStoreImages:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref S3BucketStoreImages
+      PolicyDocument:
+        Version: 2012-10-17
+        Statement:
+          - Action:
+              - 's3:GetObject'
+            Effect: Allow
+            Resource: !Join
+              - ''
+              - - 'arn:aws:s3:::'
+                - !Ref S3BucketStoreImages
+                - /*
+            Principal:
+              AWS: '*'
+
+  BucketPolicyDockerImages:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref S3BucketDockerImages
+      PolicyDocument:
+        Version: 2012-10-17
+        Statement:
+          - Action:
+              - 's3:GetObject'
+            Effect: Allow
+            Resource: !Join
+              - ''
+              - - 'arn:aws:s3:::'
+                - !Ref S3BucketDockerImages
+                - /*
+            Principal: 
+              AWS: '*'
