@@ -86,25 +86,6 @@ Resources:
       Tags:
       - Key: Name
         Value: lks-jaktim2-fanny-rtb-private
-
-  NATGateway:
-   Type: AWS::EC2::NatGateway
-   Properties:
-      AllocationId: !GetAtt NATGatewayEIP.AllocationId
-      SubnetId: !Ref publicSubnet1a
-      Tags:
-      - Key: Name
-        Value: lks-jaktim2-fanny-ngw
-  NATGatewayEIP:
-    Type: AWS::EC2::EIP
-    Properties:
-        Domain: vpc
-  RouteNATGateway:
-   Type: AWS::EC2::Route
-   Properties:
-      RouteTableId: !Ref RouteTablePrivate
-      DestinationCidrBlock: '0.0.0.0/0'
-      NatGatewayId: !Ref NATGateway
   
   RoutePublic:
     Type: AWS::EC2::Route
@@ -157,10 +138,9 @@ Resources:
           FromPort: 80
           ToPort: 80
           CidrIp: 0.0.0.0/0
-      SecurityGroupEgress:
         - IpProtocol: tcp
-          FromPort: 80
-          ToPort: 80
+          FromPort: 443
+          ToPort: 443
           CidrIp: 0.0.0.0/0
 
   SGApps:
@@ -170,11 +150,81 @@ Resources:
       VpcId: !Ref VPC
       SecurityGroupIngress:
         - IpProtocol: tcp
-          FromPort: 80
-          ToPort: 80
-          CidrIp: 0.0.0.0/0
-      SecurityGroupEgress:
+          FromPort: 2049
+          ToPort: 2049
+          CidrIp: 20.2.2.0/24
         - IpProtocol: tcp
-          FromPort: 80
-          ToPort: 80
+          FromPort: 2049
+          ToPort: 2049
+          CidrIp: 20.2.3.0/24
+        - IpProtocol: tcp
+          FromPort: 3306
+          ToPort: 3306
+          CidrIp: 20.2.2.0/24
+        - IpProtocol: tcp
+          FromPort: 3306
+          ToPort: 3306
+          CidrIp: 20.2.3.0/24
+        - IpProtocol: tcp
+          FromPort: 5000
+          ToPort: 5000
           CidrIp: 0.0.0.0/0
+
+  NatInstance: 
+    Type: AWS::EC2::Instance
+    Properties: 
+      ImageId: ami-0015c0130d6cc5da7
+      InstanceType: t2.micro
+      KeyName: "vockey"
+      NetworkInterfaces: 
+        - AssociatePublicIpAddress: "true"
+          DeviceIndex: "0"
+          GroupSet: 
+            - Ref: "SGLB"
+          SubnetId: 
+            Ref: "publicSubnet1a"
+      SourceDestCheck: false
+  
+  RoutePrivate:
+    Type: AWS::EC2::Route
+    DependsOn: NatInstance
+    Properties:
+      RouteTableId: !Ref RouteTablePrivate
+      DestinationCidrBlock: 0.0.0.0/0
+      InstanceId: !Ref NatInstance 
+
+  myEIP:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+  myENI:
+    Type: AWS::EC2::NetworkInterface
+    Properties:
+      SubnetId: !Ref publicSubnet1a
+  eniAssociation:
+    Type: AWS::EC2::EIPAssociation
+    Properties:
+      AllocationId: !GetAtt myEIP.AllocationId
+      NetworkInterfaceId: !Ref myENI
+
+Outputs:
+  VPC:
+    Description: VPC
+    Value: !Ref VPC
+    Export:
+      Name: VPCID
+  SGAppsId:
+    Description: The Security Group ID for application hosts.
+    Value: !Ref SGApps 
+    Export:
+      Name: SGAppsId
+  privateSubnet1a:
+    Description: The private subnet 1
+    Value: !Ref privateSubnet1a
+    Export:
+      Name: privateSubnet1aId
+  privateSubnet1b:
+    Description: The private subnet 2
+    Value: !Ref privateSubnet1b
+    Export:
+      Name: privateSubnet1bId

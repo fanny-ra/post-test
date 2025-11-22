@@ -3,12 +3,23 @@ Resources:
     Type: 'AWS::S3::Bucket'
     DeletionPolicy: Retain
     Properties:
-      BucketName: lks-kabbanyumas-fanny-25
+      BucketName: lks-jaktim2-fanny-25
       PublicAccessBlockConfiguration:
-       BlockPublicAcls: true
-       IgnorePublicAcls: true
-       BlockPublicPolicy: false
-       RestrictPublicBuckets: true
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: false
+        RestrictPublicBuckets: true
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: GlacierRule
+            Prefix: glacier
+            Status: Enabled
+            ExpirationInDays: 365
+            Transitions:
+              - TransitionInDays: 30
+                StorageClass: GLACIER
 
   S3BucketDockerImages:
     Type: 'AWS::S3::Bucket'
@@ -16,10 +27,22 @@ Resources:
     Properties:
       BucketName: lks-dockerimage-fanny-25
       PublicAccessBlockConfiguration:
-       BlockPublicAcls: false
-       IgnorePublicAcls: false
-       BlockPublicPolicy: false
-       RestrictPublicBuckets: false
+        BlockPublicAcls: false
+        IgnorePublicAcls: false
+        BlockPublicPolicy: false
+        RestrictPublicBuckets: false
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: GlacierRule
+            Prefix: glacier
+            Status: Enabled
+            ExpirationInDays: 365
+            Transitions:
+              - TransitionInDays: 30
+                StorageClass: GLACIER
+
 
   BucketPolicyStoreImages:
     Type: AWS::S3::BucketPolicy

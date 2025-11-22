@@ -1,0 +1,50 @@
+Resources:
+  RDSSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: "lks-sg-rds"
+      GroupDescription: Enable RDS access
+      VpcId: !ImportValue VPCID
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 3306
+          ToPort: 3306
+          SourceSecurityGroupId: !ImportValue SGAppsId
+
+  DBSubnetGroup: 
+    Type: AWS::RDS::DBSubnetGroup
+    Properties: 
+      DBSubnetGroupDescription: RDS Subnet Group
+      SubnetIds: 
+        - !ImportValue privateSubnet1aId
+        - !ImportValue privateSubnet1bId
+      Tags: 
+        - Key: Name
+          Value: "lks-db-sg"
+
+  RDSInstance:
+    Type: 'AWS::RDS::DBInstance'
+    Properties:
+      Engine: mysql #mariadb
+      DBInstanceIdentifier: "LKS-RDS-APPS"
+      EngineVersion: '8.0.43' #11.4.8
+      DBInstanceClass: db.t3.micro
+      AllocatedStorage: 20
+      StorageType: gp2
+      DBName: techno_rds
+      MasterUsername: admin
+      MasterUserPassword: Technobrain2025!
+      DBSubnetGroupName: !Ref DBSubnetGroup
+      PubliclyAccessible: false
+      VPCSecurityGroups:
+        - !GetAtt RDSSecurityGroup.GroupId
+      MultiAZ: false
+      BackupRetentionPeriod: 7
+      Tags:
+        - Key: Name
+          Value: "LKS-RDS-APPS"
+
+Outputs:
+  RDSEndpoint:
+    Description: The connection endpoint for the RDS instance
+    Value: !GetAtt RDSInstance.Endpoint.Address
